@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Potion Master Theo: Final</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --wood: #5a4030; --glass: rgba(255, 255, 255, 0.4);
+            --bg-soft-green: #e1eedb; --bg-lab: #2d4c1e; --text-gold: #f1c40f;
+            --c-red: #e74c3c; --c-blue: #3498db; --c-yellow: #f1c40f;
+        }
+        * { -webkit-tap-highlight-color: transparent; touch-action: manipulation; box-sizing: border-box; }
+        
+        body { 
+            background-color: var(--bg-soft-green); background-image: radial-gradient(#cadbbd 1px, transparent 1px);
+            background-size: 20px 20px; color: #333; font-family: 'Press Start 2P', cursive; 
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; overflow: hidden;
+        }
+        
+        .game-screen { 
+            width: 95vw; max-width: 650px; height: 90vh; max-height: 850px;
+            background: var(--bg-lab); border: 12px solid var(--wood); 
+            padding: 25px; box-shadow: 15px 15px 0px rgba(0,0,0,0.1); position: relative; 
+            color: white; border-radius: 12px; display: flex; flex-direction: column; align-items: center;
+        }
+
+        #goal { 
+            width: 100%; margin: 10px 0; font-size: 13px; min-height: 80px; line-height: 2; 
+            text-align: center; background: rgba(0,0,0,0.4); padding: 15px; border-radius: 8px;
+            display: flex; justify-content: center; align-items: center; border: 2px solid #1a2e11; z-index: 10;
+        }
+        .plus-sign { margin: 0 15px; color: #fff; font-size: 18px; }
+
+        /* 🎨 Lab Area & Chalk Graffiti */
+        .lab-area { 
+            width: 100%; flex-grow: 1; background: rgba(0,0,0,0.2); border: 5px solid #1a2e11; 
+            margin: 10px 0; position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+        }
+
+        /* 은은한 분필 낙서 (작게) */
+        .chalk-graffiti {
+            position: absolute; top: 15px; right: 20px; font-size: 10px; color: rgba(255,255,255,0.15);
+            pointer-events: none; user-select: none; letter-spacing: 1px;
+        }
+        .chalk-heart { color: rgba(231, 76, 60, 0.3); font-size: 12px; }
+
+        /* 🧙 Theo Character */
+        .char-theo { position: absolute; left: 5%; bottom: 30px; width: 80px; z-index: 10; transition: 0.2s; }
+        .theo-head { width: 70px; height: 70px; background: #ffdbac; border: 4px solid #000; position: relative; }
+        .theo-body { width: 80px; height: 55px; background: #2e7d32; border: 4px solid #000; }
+        .theo-eye { position: absolute; width: 12px; height: 12px; background: #000; top: 20px; display: flex; justify-content: center; align-items: center; }
+        .theo-mouth { position: absolute; width: 20px; height: 6px; background: #000; bottom: 15px; left: 25px; }
+
+        /* Heart Eye State */
+        .is-loved .theo-eye { background: transparent !important; }
+        .is-loved .theo-eye::after { content: '❤'; color: #e74c3c; font-size: 16px; position: absolute; }
+
+        /* 🧪 Beaker */
+        .beaker-wrap { position: relative; width: 140px; height: 220px; margin-bottom: 25px; z-index: 10; margin-left: 80px; }
+        .beaker { width: 100%; height: 100%; border: 8px solid #fff; background: var(--glass); border-radius: 0 0 20px 20px; position: relative; overflow: hidden; }
+        .liquid { position: absolute; bottom: 0; width: 100%; transition: 0.4s ease-out; }
+        .scale { position: absolute; left: -115px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; font-size: 9px; color: #fff; padding: 8px 0; text-align: right; width: 110px; }
+
+        /* UI Buttons */
+        .action-area { width: 100%; height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .button-row { display: flex; justify-content: center; width: 100%; gap: 15px; }
+        .color-btn { width: 80px; height: 80px; border: 5px solid #000; cursor: pointer; box-shadow: 5px 5px 0px #000; border-radius: 8px; }
+        .red { background: var(--c-red); } .blue { background: var(--c-blue); } .yellow { background: var(--c-yellow); }
+        
+        .next-wrap { height: 60px; margin-top: 15px; width: 100%; display: flex; justify-content: center; }
+        .next { background: #2ecc71; padding: 15px; border: 5px solid #000; font-family: 'Press Start 2P'; cursor: pointer; color: white; width: 100%; font-size: 14px; box-shadow: 5px 5px 0px #000; }
+    </style>
+</head>
+<body onclick="initAudio()">
+
+<div class="game-screen">
+    <div style="width: 100%; display: flex; justify-content: space-between; font-size: 9px; color: #ccc;">
+        <span>STAGE <span id="stg">1</span>/10</span>
+        <span>THEO'S LAB</span>
+    </div>
+
+    <div id="goal">Goal: Tap to Start!</div>
+
+    <div class="lab-area">
+        <div class="chalk-graffiti">WE <span class="chalk-heart">❤</span> THEO</div>
+        
+        <div id="smoke" style="position: absolute; width: 100%; height: 100%; background: radial-gradient(circle, #ddd, transparent); display: none; opacity: 0.9; z-index: 20; pointer-events: none;"></div>
+        
+        <div class="char-theo" id="theo">
+            <div class="theo-head">
+                <div class="theo-eye" style="left: 12px;"></div>
+                <div class="theo-eye" style="right: 12px;"></div>
+                <div class="theo-mouth"></div>
+            </div>
+            <div class="theo-body"></div>
+        </div>
+
+        <div class="beaker-wrap">
+            <div class="scale"><span>4/4 (100%)</span><span>3/4 (75%)</span><span>2/4 (50%)</span><span>1/4 (25%)</span><span>0/4 (0%)</span></div>
+            <div class="beaker"><div id="liquid" class="liquid"></div></div>
+        </div>
+    </div>
+
+    <div id="status" style="font-size: 10px; color: var(--text-gold); margin-bottom: 10px;">Combine colors!</div>
+    
+    <div class="action-area">
+        <div class="button-row" id="btnContainer">
+            <button class="color-btn red" onclick="add('RED')"></button>
+            <button class="color-btn blue" onclick="add('BLUE')"></button>
+            <button class="color-btn yellow" onclick="add('YELLOW')"></button>
+        </div>
+        <div class="next-wrap">
+            <button id="nextBtn" class="next" style="display: none;" onclick="nextStage()">NEXT LEVEL ➡</button>
+        </div>
+    </div>
+    
+    <button id="resetBtn" style="background: #fff; padding: 10px; border: 3px solid #000; font-family: 'Press Start 2P'; cursor: pointer; font-size: 8px; width: 100%; margin-top: 5px;" onclick="reset()">RESET LAB</button>
+</div>
+
+<div id="trophy-screen" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(45, 76, 30, 0.98); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; text-align: center;">
+    <div style="color: #ffd700; font-size: 20px;">🏆 CHAMPION 🏆</div>
+    <div style="font-size: 80px; margin: 20px;">🏆</div>
+    <button class="next" style="width: auto; padding: 20px 40px; background: #f1c40f; color: #000;" onclick="fullRestart()">RESTART</button>
+</div>
+
+<script>
+    let audioCtx;
+    let stage = 1, mix = [];
+    const PLUS = '<span class="plus-sign">+</span>';
+
+    const redT = (t) => `<span style="color:var(--c-red)">${t}</span>`;
+    const blueT = (t) => `<span style="color:var(--c-blue)">${t}</span>`;
+    const yellowT = (t) => `<span style="color:var(--c-yellow)">${t}</span>`;
+
+    const stages = [
+        { r: 2, b: 2, y: 0, t: 4, html: `${redT('2/4 (50%) RED')} ${PLUS} ${blueT('2/4 (50%) BLUE')}` },
+        { r: 0, b: 2, y: 2, t: 4, html: `${blueT('2/4 (50%) BLUE')} ${PLUS} ${yellowT('2/4 (50%) YELLOW')}` },
+        { r: 2, b: 0, y: 2, t: 4, html: `${redT('2/4 (50%) RED')} ${PLUS} ${yellowT('2/4 (50%) YELLOW')}` },
+        { r: 1, b: 1, y: 2, t: 4, html: `${redT('1/4 (25%)')} ${PLUS} ${blueT('1/4 (25%)')} ${PLUS} ${yellowT('2/4 (50%)')}` },
+        { r: 3, b: 1, y: 0, t: 4, html: `${redT('3/4 (75%) RED')} ${PLUS} ${blueT('1/4 (25%) BLUE')}` },
+        { r: 1, b: 2, y: 1, t: 4, html: `${redT('1/4 (25%)')} ${PLUS} ${blueT('2/4 (50%)')} ${PLUS} ${yellowT('1/4 (25%)')}` },
+        { r: 0, b: 1, y: 2, t: 3, html: `${blueT('1/3 (33%) BLUE')} ${PLUS} ${yellowT('2/3 (66%) YELLOW')}` },
+        { r: 4, b: 0, y: 0, t: 4, html: `${redT('4/4 (100%) RED')}` },
+        { r: 2, b: 2, y: 0, t: 4, html: `${redT('2/4 (50%) RED')} ${PLUS} ${blueT('2/4 (50%) BLUE')}` },
+        { r: 2, b: 1, y: 1, t: 4, html: `FINAL: ${redT('2/4 (50%)')} ${PLUS} ${blueT('1/4 (25%)')} ${PLUS} ${yellowT('1/4 (25%)')}` }
+    ];
+
+    function initAudio() { 
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if(mix.length === 0 && stage === 1) reset();
+    }
+
+    function playRetroSound(type) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        if (type === 'drop') {
+            o.frequency.setValueAtTime(400 + (mix.length * 150), now);
+            o.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+            g.gain.setValueAtTime(0.1, now);
+            g.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            o.start(); o.stop(now + 0.1);
+        } else if (type === 'win') {
+            [523.25, 659.25, 783.99].forEach((f, i) => {
+                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+                osc.frequency.value = f; gain.gain.setValueAtTime(0.1, now + i*0.1);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + i*0.1 + 0.2);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(now + i*0.1); osc.stop(now + i*0.1 + 0.2);
+            });
+            return;
+        } else if (type === 'boom') {
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(150, now);
+            o.frequency.linearRampToValueAtTime(40, now + 0.3);
+            g.gain.setValueAtTime(0.2, now); g.gain.linearRampToValueAtTime(0, now + 0.3);
+            o.start(); o.stop(now + 0.3);
+        }
+        o.connect(g); g.connect(audioCtx.destination);
+    }
+
+    function add(c) {
+        initAudio();
+        const s = stages[stage-1];
+        if (mix.length >= s.t) return;
+        mix.push(c);
+        playRetroSound('drop');
+        const l = document.getElementById('liquid');
+        l.style.height = (mix.length / s.t * 100) + '%';
+        const counts = { RED: 0, BLUE: 0, YELLOW: 0 };
+        mix.forEach(x => counts[x]++);
+        l.style.backgroundColor = `rgb(${(counts.RED*231+counts.BLUE*52+counts.YELLOW*241)/mix.length}, ${(counts.RED*76+counts.BLUE*152+counts.YELLOW*196)/mix.length}, ${(counts.RED*60+counts.BLUE*219+counts.YELLOW*15)/mix.length})`;
+
+        if (mix.length === s.t) {
+            if (counts.RED === s.r && counts.BLUE === s.b && counts.YELLOW === s.y) {
+                playRetroSound('win');
+                document.getElementById('status').innerText = "PERFECT!";
+                document.getElementById('theo').classList.add('is-loved');
+                document.getElementById('nextBtn').style.display = 'block';
+                document.getElementById('btnContainer').style.display = 'none';
+            } else {
+                playRetroSound('boom');
+                document.getElementById('smoke').style.display = 'block';
+                document.getElementById('theo').style.filter = 'grayscale(1) brightness(0.5)';
+                document.getElementById('status').innerText = "BOOM! WRONG MIX.";
+            }
+        }
+    }
+
+    function nextStage() { stage++; if(stage > 10) document.getElementById('trophy-screen').style.display = 'flex'; else reset(); }
+    function fullRestart() { stage = 1; document.getElementById('trophy-screen').style.display = 'none'; reset(); }
+    function reset() {
+        mix = []; document.getElementById('stg').innerText = stage;
+        document.getElementById('goal').innerHTML = stages[stage-1].html;
+        document.getElementById('liquid').style.height = '0%';
+        document.getElementById('status').innerText = "Combine colors!";
+        document.getElementById('nextBtn').style.display = 'none';
+        document.getElementById('btnContainer').style.display = 'flex';
+        document.getElementById('smoke').style.display = 'none';
+        document.getElementById('theo').style.filter = 'none';
+        document.getElementById('theo').classList.remove('is-loved');
+    }
+</script>
+</body>
+</html>
